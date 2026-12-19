@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -13,6 +13,7 @@ class AnimeRouteTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
+        Http::preventStrayRequests();
     }
 
     private function fakeTopAnime(): void
@@ -21,26 +22,26 @@ class AnimeRouteTest extends TestCase
             'api.jikan.moe/v4/top/anime*' => Http::response([
                 'data' => [
                     [
-                        'mal_id'   => 5114,
-                        'title'    => 'Fullmetal Alchemist: Brotherhood',
-                        'score'    => 9.11,
-                        'rank'     => 1,
-                        'type'     => 'TV',
-                        'year'     => 2009,
+                        'mal_id' => 5114,
+                        'title' => 'Fullmetal Alchemist: Brotherhood',
+                        'score' => 9.11,
+                        'rank' => 1,
+                        'type' => 'TV',
+                        'year' => 2009,
                         'episodes' => 64,
-                        'images'   => ['jpg' => ['image_url' => 'https://example.com/fma.jpg']],
-                        'genres'   => [['name' => 'Action']],
+                        'images' => ['jpg' => ['image_url' => 'https://example.com/fma.jpg']],
+                        'genres' => [['name' => 'Action']],
                     ],
                     [
-                        'mal_id'   => 9253,
-                        'title'    => 'Steins;Gate',
-                        'score'    => 9.07,
-                        'rank'     => 2,
-                        'type'     => 'TV',
-                        'year'     => 2011,
+                        'mal_id' => 9253,
+                        'title' => 'Steins;Gate',
+                        'score' => 9.07,
+                        'rank' => 2,
+                        'type' => 'TV',
+                        'year' => 2011,
                         'episodes' => 24,
-                        'images'   => ['jpg' => ['image_url' => 'https://example.com/sg.jpg']],
-                        'genres'   => [['name' => 'Sci-Fi']],
+                        'images' => ['jpg' => ['image_url' => 'https://example.com/sg.jpg']],
+                        'genres' => [['name' => 'Sci-Fi']],
                     ],
                 ],
                 'pagination' => ['has_next_page' => true, 'last_visible_page' => 5],
@@ -88,14 +89,14 @@ class AnimeRouteTest extends TestCase
         Http::fake([
             'api.jikan.moe/v4/anime*' => Http::response([
                 'data' => [[
-                    'mal_id'  => 20,
-                    'title'   => 'Naruto',
-                    'score'   => 8.0,
-                    'type'    => 'TV',
-                    'year'    => 2002,
-                    'status'  => 'Finished Airing',
-                    'images'  => ['jpg' => ['image_url' => 'https://example.com/naruto.jpg']],
-                    'genres'  => [['name' => 'Action']],
+                    'mal_id' => 20,
+                    'title' => 'Naruto',
+                    'score' => 8.0,
+                    'type' => 'TV',
+                    'year' => 2002,
+                    'status' => 'Finished Airing',
+                    'images' => ['jpg' => ['image_url' => 'https://example.com/naruto.jpg']],
+                    'genres' => [['name' => 'Action']],
                 ]],
                 'pagination' => ['has_next_page' => false, 'last_visible_page' => 1],
             ], 200),
@@ -113,20 +114,20 @@ class AnimeRouteTest extends TestCase
         Http::fake([
             'api.jikan.moe/v4/anime/5114*' => Http::response([
                 'data' => [
-                    'mal_id'   => 5114,
-                    'title'    => 'Fullmetal Alchemist: Brotherhood',
+                    'mal_id' => 5114,
+                    'title' => 'Fullmetal Alchemist: Brotherhood',
                     'synopsis' => 'Two brothers.',
-                    'score'    => 9.11,
-                    'type'     => 'TV',
+                    'score' => 9.11,
+                    'type' => 'TV',
                     'episodes' => 64,
-                    'status'   => 'Finished Airing',
-                    'images'   => ['jpg' => ['image_url' => 'https://example.com/fma.jpg']],
-                    'genres'   => [['name' => 'Action']],
+                    'status' => 'Finished Airing',
+                    'images' => ['jpg' => ['image_url' => 'https://example.com/fma.jpg']],
+                    'genres' => [['name' => 'Action']],
                 ],
             ], 200),
             'api.mymemory.translated.net/*' => Http::response([
                 'responseStatus' => 200,
-                'responseData'   => ['translatedText' => 'Dos hermanos.'],
+                'responseData' => ['translatedText' => 'Dos hermanos.'],
             ], 200),
         ]);
 

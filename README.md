@@ -124,8 +124,8 @@ php artisan test
 
 The test suite covers:
 
-- `tests/Feature/JikanServiceTest.php`: Top anime, search parameters, anime details, legitimate empty results vs. HTTP/connection failures, cache key differentiation (`page` and `limit`), non-poisoning of cache on failure, and MyMemory translation success/fallback/caching.
-- `tests/Feature/AnimeRouteTest.php`: HTTP responses and rendered content for `/`, `/top`, `/search`, `/anime/{id}`, and 404 handling.
+- `tests/Feature/JikanServiceTest.php`: Top anime, search parameters, anime details, legitimate empty results vs. HTTP/connection failures, cache key differentiation (`page` and `limit`), non-poisoning of cache on failure, and MyMemory translation chunking/fallback/caching.
+- `tests/Feature/AnimeRouteTest.php`: HTTP responses and rendered content for `/`, `/top`, `/search`, `/anime/{id}`, and `404`/`503` error handling.
 - `tests/Feature/AuthTest.php`: Registration, login, invalid credentials rejection, and logout.
 - `tests/Feature/FavoriteTest.php`: Guest access restrictions, toggling/deleting own favorites, and cross-user isolation.
 

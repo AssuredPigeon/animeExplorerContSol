@@ -51,6 +51,10 @@ class AnimeController extends Controller
         $anime = $result['data'] ?? null;
 
         if (! $anime) {
+            if (($result['error'] ?? false) && ($result['status'] ?? 404) !== 404) {
+                abort(503, 'External anime service is temporarily unavailable.');
+            }
+
             abort(404, 'Anime not found.');
         }
 

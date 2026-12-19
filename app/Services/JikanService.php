@@ -140,16 +140,16 @@ class JikanService
 
                     Log::error("Jikan API error ({$logContext}): Invalid JSON response");
 
-                    return $fallback;
+                    return array_merge($fallback, ['status' => 502]);
                 }
 
                 Log::error("Jikan API error ({$logContext}): HTTP ".$response->status());
 
-                return $fallback;
+                return array_merge($fallback, ['status' => $response->status()]);
             } catch (\Throwable $e) {
                 Log::error("Jikan API error ({$logContext}): ".$e->getMessage());
 
-                return $fallback;
+                return array_merge($fallback, ['status' => 503]);
             } finally {
                 $this->dbStop($httpMeasure);
             }
@@ -160,7 +160,7 @@ class JikanService
 
     /**
      * Translate text to Spanish using MyMemory free API (no key required).
-     * Splits long texts into chunks to respect the 500-char limit per request.
+     * Splits long texts into chunks to respect the 500-byte/char limit per request.
      */
     protected function translateToSpanish(string $text): string
     {
@@ -174,24 +174,7 @@ class JikanService
             return $cached;
         }
 
-        $sentences = preg_split('/(?<=[.!?])\s+/', $text);
-        $chunks = [];
-        $current = '';
-
-        foreach ($sentences as $sentence) {
-            if (strlen($current) + strlen($sentence) + 1 > 490) {
-                if ($current !== '') {
-                    $chunks[] = trim($current);
-                }
-                $current = $sentence;
-            } else {
-                $current .= ($current ? ' ' : '').$sentence;
-            }
-        }
-        if ($current !== '') {
-            $chunks[] = trim($current);
-        }
-
+        $chunks = $this->splitTextIntoChunks($text, 490);
         $translated = [];
         $allSucceeded = true;
         $lastIndex = count($chunks) - 1;
@@ -231,5 +214,99 @@ class JikanService
         }
 
         return $resultText;
+    }
+
+    /**
+     * Split text into chunks that never exceed $maxBytes bytes, preferring sentence and word boundaries.
+     *
+     * @return list<string>
+     */
+    private function splitTextIntoChunks(string $text, int $maxBytes = 490): array
+    {
+        $sentences = preg_split('/(?<=[.!?])\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $chunks = [];
+        $current = '';
+
+        foreach ($sentences as $sentence) {
+            $sentence = trim($sentence);
+            if ($sentence === '') {
+                continue;
+            }
+
+            if (strlen($sentence) > $maxBytes) {
+                if ($current !== '') {
+                    $chunks[] = $current;
+                    $current = '';
+                }
+
+                foreach ($this->splitOversizedSegment($sentence, $maxBytes) as $part) {
+                    $chunks[] = $part;
+                }
+
+                continue;
+            }
+
+            $candidate = $current === '' ? $sentence : $current.' '.$sentence;
+            if (strlen($candidate) > $maxBytes) {
+                $chunks[] = $current;
+                $current = $sentence;
+            } else {
+                $current = $candidate;
+            }
+        }
+
+        if ($current !== '') {
+            $chunks[] = $current;
+        }
+
+        return $chunks;
+    }
+
+    /**
+     * Split a single long sentence by words, falling back to UTF-8 safe byte slicing for unbroken tokens.
+     *
+     * @return list<string>
+     */
+    private function splitOversizedSegment(string $segment, int $maxBytes): array
+    {
+        $words = preg_split('/\s+/u', $segment, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $parts = [];
+        $current = '';
+
+        foreach ($words as $word) {
+            if (strlen($word) > $maxBytes) {
+                if ($current !== '') {
+                    $parts[] = $current;
+                    $current = '';
+                }
+
+                $remaining = $word;
+                while (strlen($remaining) > $maxBytes) {
+                    $slice = mb_strcut($remaining, 0, $maxBytes, 'UTF-8');
+                    $parts[] = $slice;
+                    $remaining = substr($remaining, strlen($slice));
+                }
+
+                if ($remaining !== '') {
+                    $current = $remaining;
+                }
+
+                continue;
+            }
+
+            $candidate = $current === '' ? $word : $current.' '.$word;
+            if (strlen($candidate) > $maxBytes) {
+                $parts[] = $current;
+                $current = $word;
+            } else {
+                $current = $candidate;
+            }
+        }
+
+        if ($current !== '') {
+            $parts[] = $current;
+        }
+
+        return $parts;
     }
 }

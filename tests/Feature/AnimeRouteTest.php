@@ -146,4 +146,14 @@ class AnimeRouteTest extends TestCase
 
         $this->get('/anime/999999')->assertStatus(404);
     }
+
+    #[Test]
+    public function anime_detail_route_returns_503_when_upstream_api_fails(): void
+    {
+        Http::fake([
+            'api.jikan.moe/v4/anime/5114*' => Http::response(['message' => 'Server Error'], 500),
+        ]);
+
+        $this->get('/anime/5114')->assertStatus(503);
+    }
 }

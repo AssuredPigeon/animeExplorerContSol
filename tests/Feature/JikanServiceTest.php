@@ -291,6 +291,38 @@ class JikanServiceTest extends TestCase
     }
 
     #[Test]
+    public function translation_splits_single_long_sentence_within_490_bytes(): void
+    {
+        // Build a single sentence with no internal punctuation exceeding 490 bytes
+        $longSentence = implode(' ', array_fill(0, 80, 'adventure'));
+        $this->assertGreaterThan(490, strlen($longSentence));
+
+        Http::fake([
+            'api.jikan.moe/v4/anime/777*' => Http::response([
+                'data' => [
+                    'mal_id' => 777,
+                    'title' => 'Long Synopsis Anime',
+                    'synopsis' => $longSentence,
+                ],
+            ], 200),
+            'api.mymemory.translated.net/*' => function (Request $request) {
+                $chunk = (string) ($request['q'] ?? '');
+                $this->assertLessThanOrEqual(490, strlen($chunk));
+
+                return Http::response([
+                    'responseStatus' => 200,
+                    'responseData' => ['translatedText' => '[ES] '.$chunk],
+                ], 200);
+            },
+        ]);
+
+        $result = (new JikanService)->getAnimeById(777);
+
+        $this->assertStringContainsString('[ES] adventure', $result['data']['synopsis']);
+        Http::assertSentCount(3); // 1 Jikan request + 2 MyMemory chunks
+    }
+
+    #[Test]
     public function get_top_anime_is_cached_and_api_called_only_once(): void
     {
         Http::fake([
